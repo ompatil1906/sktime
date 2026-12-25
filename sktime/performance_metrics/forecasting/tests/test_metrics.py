@@ -853,3 +853,22 @@ def test_default_evaluate_by_index_with_sample_weight():
 
     by_index = metric.evaluate_by_index(y_true, y_pred, sample_weight=w)
     assert np.allclose(by_index.to_numpy(), expected)
+
+
+def test_theilu2_int32_no_overflow():
+    """TheilU2 should match float64 results on large int32 inputs (no overflow)."""
+    from sktime.performance_metrics.forecasting import TheilU2
+
+    y_train = np.array([58_000, 59_000, 60_000], dtype=np.int32)
+    y_true = np.array([60_000, 61_000, 62_000, 63_000], dtype=np.int32)
+    y_pred = np.zeros(4, dtype=np.int32)
+
+    result_int = TheilU2()(y_true, y_pred, y_train=y_train)
+
+    y_train_f = y_train.astype(np.float64)
+    y_true_f = y_true.astype(np.float64)
+    y_pred_f = y_pred.astype(np.float64)
+    result_float = TheilU2()(y_true_f, y_pred_f, y_train=y_train_f)
+
+    assert np.isfinite(result_int)
+    assert np.allclose(result_int, result_float)
